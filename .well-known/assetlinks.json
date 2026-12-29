@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.adampinguim_cpu.twa",
+        "sha256_cert_fingerprints": ["F1:0B:13:83:8F:35:DC:6F:FB:66:C4:2A:AF:D7:5B:5F:64:EB:18:55:1C:13:FB:61:0C:FC:57:01:71:B4:87:56"]
+      }
+    }]
