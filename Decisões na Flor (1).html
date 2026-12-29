@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="dark">
+    <title>Decisões na Flor</title>
+    <!-- Fontes Elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-dark: #0b0709;
+            --bg-gradient: radial-gradient(circle at 50% 30%, #200a12 0%, #0b0709 100%);
+            --red-deep: #7d0f23;
+            --red-bright: #9e1b32;
+            --yellow-warm: #f4c430;
+            --yellow-center: #e5a91a;
+            --text-primary: #fcf9fa;
+            --text-secondary: #c2a7b1;
+            --glass-bg: rgba(30, 16, 22, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            background-color: #0b0709 !important;
+            color: #fcf9fa;
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            padding: 16px 18px 24px 18px;
+            position: relative;
+        }
+
+        /* Canvas com pétalas vermelho-escuras caindo suavemente no fundo */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+            z-index: 10;
+            margin-top: 6px;
+        }
+
+        .logo-subtitle {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: var(--yellow-warm);
+            font-weight: 700;
+            margin-bottom: 4px;
+            opacity: 0.92;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 29px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            color: var(--text-primary);
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Barra Superior com os 3 Modos */
+        .mode-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 999px;
+            padding: 4px;
+            margin: 14px auto 0 auto;
+            width: 100%;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 9px 6px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            touch-action: manipulation;
+        }
+
+        .mode-btn:hover {
+            color: #fff;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, var(--red-bright), var(--red-deep));
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(125, 15, 35, 0.55);
+        }
+
+        /* Área Central da Flor */
+        .flower-container {
+            position: relative;
+            width: 310px;
+            height: 310px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: auto;
+            z-index: 5;
+        }
+
+        /* Brilho sutil atrás da flor */
+        .flower-glow {
+            position: absolute;
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(158, 27, 50, 0.24) 0%, rgba(11, 7, 9, 0) 70%);
+            pointer-events: none;
+        }
+
+        .flower-wrapper {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Pétala Interativa */
+        .petal {
+            position: absolute;
+            transform-origin: 50% 100%;
+            bottom: 50%;
+            left: calc(50% - 22px);
+            width: 44px;
+            height: 120px;
+            transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), filter 0.2s;
+            cursor: pointer;
+            touch-action: manipulation;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+        }
+
+        .petal-path {
+            fill: url(#petalGrad);
+            stroke: #4d0714;
+            stroke-width: 0.8;
+            transition: fill 0.2s;
+        }
+
+        .petal-vein {
+            stroke: #b5243d;
+            stroke-width: 0.65;
+            fill: none;
+            opacity: 0.6;
+        }
+
+        .petal:hover .petal-path,
+        .petal:active .petal-path {
+            fill: url(#petalHoverGrad);
+        }
+
+        /* Miolo Amarelo Quente/Âmbar Texturizado */
+        .flower-center {
+            position: absolute;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 38% 35%, #f7d752 0%, var(--yellow-center) 45%, #b57a06 85%, #6e4300 100%);
+            box-shadow:
+                inset 0 2px 5px rgba(255, 255, 255, 0.45),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.55),
+                0 6px 18px rgba(0, 0, 0, 0.55);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #7a5000;
+            pointer-events: none;
+            transition: transform 0.22s ease;
+        }
+
+        .flower-center.pop {
+            transform: scale(1.08);
+        }
+
+        .center-texture {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background-image:
+                radial-gradient(circle, transparent 35%, rgba(133, 85, 0, 0.42) 36%, transparent 40%),
+                radial-gradient(circle, transparent 15%, rgba(212, 160, 23, 0.52) 16%, transparent 22%);
+            background-size: 8px 8px, 6px 6px;
+            opacity: 0.9;
+        }
+
+        /* Pétala arrancada girando e caindo */
+        .falling-petal {
+            position: absolute;
+            pointer-events: none;
+            z-index: 15;
+            transform-origin: 50% 100%;
+            animation: fallAnimation 1.15s forwards cubic-bezier(0.16, 0.84, 0.32, 1);
+        }
+
+        @keyframes fallAnimation {
+            0% {
+                transform: translate(0, 0) rotate(var(--start-rot)) scale(1);
+                opacity: 1;
+            }
+            32% {
+                transform: translate(var(--tx-mid), var(--ty-mid)) rotate(var(--rot-mid)) scale(0.98);
+                opacity: 0.95;
+            }
+            100% {
+                transform: translate(var(--tx-end), var(--ty-end)) rotate(var(--rot-end)) scale(0.45);
+                opacity: 0;
+            }
+        }
+
+        .tap-hint {
+            position: absolute;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            bottom: -18px;
+            animation: bounceHint 1.9s infinite ease-in-out;
+            opacity: 0.82;
+            pointer-events: none;
+            font-weight: 500;
+        }
+
+        @keyframes bounceHint {
+            0%, 100% { transform: translateY(0); opacity: 0.55; }
+            50% { transform: translateY(-4px); opacity: 0.92; }
+        }
+
+        /* Cartão Inferior em Glassmorphism Escuro */
+        .controls-panel {
+            width: 100%;
+            max-width: 440px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            padding: 18px 20px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .status-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 21px;
+            font-weight: 600;
+            text-align: center;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.28s ease;
+            color: var(--text-secondary);
+        }
+
+        .status-text.phrase-highlight {
+            color: var(--yellow-warm);
+            font-size: 25px;
+            transform: scale(1.06);
+            text-shadow: 0 0 14px rgba(244, 196, 48, 0.45);
+        }
+
+        .status-text.phrase-negative {
+            color: #fb7185;
+            font-size: 24px;
+            transform: scale(1.04);
+            text-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
+        }
+
+        /* Seletor de Pétalas */
+        .petal-settings {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .petal-settings-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .petal-settings-header span:last-child {
+            color: var(--yellow-warm);
+        }
+
+        .petal-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .btn-count {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 10px 0;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+
+        .btn-count:hover {
+            background: rgba(255, 255, 255, 0.09);
+            color: #fff;
+        }
+
+        .btn-count.active {
+            background: var(--yellow-warm);
+            color: #1a1000;
+            border-color: var(--yellow-warm);
+            box-shadow: 0 4px 14px rgba(244, 196, 48, 0.32);
+        }
+
+        .btn-count.random-active {
+            background: linear-gradient(135deg, #be123c, var(--red-deep));
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 4px 14px rgba(158, 27, 50, 0.42);
+        }
+
+        /* Botão Nova Flor */
+        .action-btn {
+            width: 100%;
+            padding: 13px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14.5px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--red-bright), var(--red-deep));
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 6px 18px rgba(125, 15, 35, 0.45);
+            touch-action: manipulation;
+        }
+
+        .action-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Modal Escuro de Resultado Final */
+        .result-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 7, 9, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+            padding: 24px;
+        }
+
+        .result-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .result-card {
+            background: linear-gradient(145deg, #220f16 0%, #14090d 100%);
+            border: 1px solid rgba(244, 196, 48, 0.28);
+            border-radius: 30px;
+            padding: 34px 24px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            transform: scale(0.88);
+            transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(244, 196, 48, 0.14);
+        }
+
+        .result-overlay.active .result-card {
+            transform: scale(1);
+        }
+
+        .result-flower-badge {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 14px auto;
+            border-radius: 20px;
+            background: rgba(125, 15, 35, 0.28);
+            border: 1px solid rgba(244, 196, 48, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulseBadge 2.2s infinite ease-in-out;
+        }
+
+        @keyframes pulseBadge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .result-title {
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            font-weight: 700;
+            color: var(--yellow-warm);
+            margin-bottom: 14px;
+            text-shadow: 0 4px 16px rgba(244, 196, 48, 0.32);
+        }
+
+        .result-desc {
+            font-size: 14.5px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            margin-bottom: 26px;
+            padding: 0 6px;
+        }
+
+        .retry-btn {
+            background: linear-gradient(135deg, var(--red-bright), var(--red-deep));
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 28px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            border-radius: 16px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 6px 22px rgba(125, 15, 35, 0.5);
+            transition: transform 0.2s, filter 0.2s;
+            touch-action: manipulation;
+        }
+
+        .retry-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .retry-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fundo animado de pétalas vermelho-escuras caindo -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Gradientes SVG das pétalas -->
+    <svg style="position: absolute; width: 0; height: 0;" aria-hidden="true">
+        <defs>
+            <linearGradient id="petalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#4d0714" />
+                <stop offset="22%" stop-color="#730d1d" />
+                <stop offset="65%" stop-color="#9e1b32" />
+                <stop offset="100%" stop-color="#540816" />
+            </linearGradient>
+            <linearGradient id="petalHoverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#660a1c" />
+                <stop offset="22%" stop-color="#961428" />
+                <stop offset="65%" stop-color="#bd243f" />
+                <stop offset="100%" stop-color="#6e0b1d" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- Cabeçalho -->
+    <header>
+        <div class="logo-subtitle">O ORÁCULO DA FLOR</div>
+        <h1>Decisões na Flor</h1>
+
+        <div class="mode-selector" role="group" aria-label="Modos de decisão">
+            <button type="button" class="mode-btn active" data-mode="conto">Conto / Não conto</button>
+            <button type="button" class="mode-btn" data-mode="sim-nao">Sim / Não</button>
+            <button type="button" class="mode-btn" data-mode="faco">Faço / Não faço</button>
+        </div>
+    </header>
+
+    <!-- Área Principal da Flor -->
+    <main class="flower-container">
+        <div class="flower-glow"></div>
+        <div class="flower-wrapper" id="flower-wrapper">
+            <div class="flower-center" id="flower-center">
+                <div class="center-texture"></div>
+            </div>
+        </div>
+        <div class="tap-hint" id="tap-hint">Toque em uma pétala para arrancar</div>
+    </main>
+
+    <!-- Painel Inferior -->
+    <footer class="controls-panel">
+        <div class="status-text" id="status-text">Comece tirando uma pétala...</div>
+
+        <div class="petal-settings">
+            <div class="petal-settings-header">
+                <span>Número de pétalas</span>
+                <span id="petal-display-count">11 pétalas</span>
+            </div>
+            <div class="petal-buttons">
+                <button type="button" class="btn-count" data-count="7">7</button>
+                <button type="button" class="btn-count" data-count="9">9</button>
+                <button type="button" class="btn-count active" data-count="11">11</button>
+                <button type="button" class="btn-count" id="btn-random">Alea.</button>
+            </div>
+        </div>
+
+        <button type="button" class="action-btn" id="btn-new-flower">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+            Nova Flor
+        </button>
+    </footer>
+
+    <!-- Modal de Resultado Final -->
+    <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-text">
+        <div class="result-card">
+            <div class="result-flower-badge">
+                <svg width="34" height="34" viewBox="-40 -40 80 80">
+                    <g fill="#9e1b32" stroke="#4d0714" stroke-width="1">
+                        <ellipse cx="0" cy="-18" rx="7" ry="15" />
+                        <ellipse cx="0" cy="18" rx="7" ry="15" />
+                        <ellipse cx="-18" cy="0" rx="15" ry="7" />
+                        <ellipse cx="18" cy="0" rx="15" ry="7" />
+                        <ellipse cx="-13" cy="-13" rx="7" ry="14" transform="rotate(-45 -13 -13)" />
+                        <ellipse cx="13" cy="13" rx="7" ry="14" transform="rotate(-45 13 13)" />
+                        <ellipse cx="13" cy="-13" rx="7" ry="14" transform="rotate(45 13 -13)" />
+                        <ellipse cx="-13" cy="13" rx="7" ry="14" transform="rotate(45 -13 13)" />
+                    </g>
+                    <circle cx="0" cy="0" r="10" fill="#f4c430" />
+                </svg>
+            </div>
+            <div class="result-title">O destino revelou</div>
+            <div class="result-value" id="result-text">Conto!</div>
+            <div class="result-desc" id="result-desc">A última pétala foi arrancada e o destino deu a sua resposta.</div>
+            <button type="button" class="retry-btn" id="btn-retry">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let currentMode = 'conto'; // 'conto' | 'sim-nao' | 'faco'
+            let selectedCount = 11;
+            let totalPetals = 11;
+            let isRandomMode = false;
+            let petalsRemaining = [];
+            let currentTurnIndex = 0;
+            let isGameOver = false;
+
+            const phrases = {
+                'conto': ['Conto!', 'Não conto!'],
+                'sim-nao': ['Sim!', 'Não!'],
+                'faco': ['Faço!', 'Não faço!']
+            };
+
+            const resultMessages = {
+                'Conto!': 'A última pétala caiu em Conto! Chegou a hora de abrir o jogo e falar a verdade.',
+                'Não conto!': 'O destino parou em Não conto! Melhor guardar esse segredo com você por enquanto.',
+                'Sim!': 'Um SIM claro na última pétala! Pode seguir em frente com confiança.',
+                'Não!': 'A última pétala respondeu NÃO desta vez. Talvez seja melhor esperar.',
+                'Faço!': 'O oráculo decidiu: Faço! Vá em frente e dê esse passo agora.',
+                'Não faço!': 'O oráculo decidiu: Não faço! Melhor deixar isso quieto por enquanto.'
+            };
+
+            let audioCtx = null;
+
+            function getAudioContext() {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (Ctx) audioCtx = new Ctx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function playPluckSound() {
+                try {
+                    const ctx = getAudioContext();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.14);
+                    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } catch (e) {}
+            }
+
+            function playFanfareSound(isPositive) {
+                try {
+                    const ctx = getAudioContext();
+                    if (!ctx) return;
+                    const now = ctx.currentTime;
+                    const freqs = isPositive ? [392, 523.25, 659.25, 783.99] : [293.66, 261.63, 220, 196];
+                    freqs.forEach((f, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.11, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.26);
+                    });
+                } catch (e) {}
+            }
+
+            function vibrateDevice(pattern) {
+                try {
+                    if (navigator.vibrate) navigator.vibrate(pattern || 12);
+                } catch (e) {}
+            }
+
+            function initGame() {
+                const wrapper = document.getElementById('flower-wrapper');
+                const oldPetals = wrapper.querySelectorAll('.petal, .falling-petal');
+                oldPetals.forEach(p => p.remove());
+
+                document.getElementById('result-overlay').classList.remove('active');
+
+                isGameOver = false;
+                currentTurnIndex = 0;
+
+                const statusEl = document.getElementById('status-text');
+                statusEl.innerText = 'Comece tirando uma pétala...';
+                statusEl.className = 'status-text';
+                document.getElementById('tap-hint').style.display = 'block';
+
+                if (isRandomMode) {
+                    totalPetals = Math.floor(Math.random() * 9) + 7; // 7 a 15
+                    document.getElementById('petal-display-count').innerText = '? pétalas (Aleatório)';
+                } else {
+                    totalPetals = selectedCount;
+                    document.getElementById('petal-display-count').innerText = `${totalPetals} pétalas`;
+                }
+
+                petalsRemaining = [];
+
+                for (let i = 0; i < totalPetals; i++) {
+                    const angle = (360 / totalPetals) * i;
+                    const petalDiv = document.createElement('div');
+                    petalDiv.className = 'petal';
+                    petalDiv.style.transform = `rotate(${angle}deg)`;
+                    petalDiv.dataset.angle = String(angle);
+
+                    petalDiv.innerHTML = `
+                        <svg viewBox="0 0 44 120" width="100%" height="100%">
+                            <path class="petal-path" d="M22 0 C38 12, 44 45, 38 85 C34 110, 26 120, 22 120 C18 120, 10 110, 6 85 C0 45, 6 12, 22 0 Z" />
+                            <path class="petal-vein" d="M22 15 L22 105" />
+                            <path class="petal-vein" d="M22 35 C28 45, 27 65, 31 80" />
+                            <path class="petal-vein" d="M22 35 C16 45, 17 65, 13 80" />
+                            <path class="petal-vein" d="M22 55 C29 65, 28 80, 31 95" />
+                            <path class="petal-vein" d="M22 55 C15 65, 16 80, 13 95" />
+                        </svg>
+                    `;
+
+                    petalDiv.addEventListener('click', (e) => pluckPetal(petalDiv, e));
+                    wrapper.appendChild(petalDiv);
+                    petalsRemaining.push(petalDiv);
+                }
+            }
+
+            function pluckPetal(petalEl, event) {
+                if (isGameOver || petalEl.dataset.plucked === 'true') return;
+                petalEl.dataset.plucked = 'true';
+
+                if (event) event.stopPropagation();
+                playPluckSound();
+                vibrateDevice(12);
+
+                document.getElementById('tap-hint').style.display = 'none';
+
+                const isPositive = currentTurnIndex % 2 === 0;
+                const word = phrases[currentMode][currentTurnIndex % 2];
+
+                const statusEl = document.getElementById('status-text');
+                statusEl.innerText = word;
+                statusEl.className = isPositive
+                    ? 'status-text phrase-highlight'
+                    : 'status-text phrase-negative';
+
+                const centerEl = document.getElementById('flower-center');
+                centerEl.classList.add('pop');
+                setTimeout(() => centerEl.classList.remove('pop'), 200);
+
+                // Animação da pétala girando e caindo
+                const angle = parseFloat(petalEl.dataset.angle);
+                const rad = (angle - 90) * (Math.PI / 180);
+
+                const force = 115;
+                const txMid = Math.cos(rad) * 38;
+                const tyMid = Math.sin(rad) * 38;
+                const txEnd = Math.cos(rad) * force + (Math.random() * 60 - 30);
+                const tyEnd = Math.sin(rad) * force + 175 + (Math.random() * 40);
+
+                const fallingPetal = document.createElement('div');
+                fallingPetal.className = 'falling-petal';
+                fallingPetal.style.width = '40px';
+                fallingPetal.style.height = '112px';
+                fallingPetal.style.left = 'calc(50% - 20px)';
+                fallingPetal.style.bottom = '50%';
+                fallingPetal.style.setProperty('--start-rot', `${angle}deg`);
+                fallingPetal.style.setProperty('--tx-mid', `${txMid.toFixed(1)}px`);
+                fallingPetal.style.setProperty('--ty-mid', `${tyMid.toFixed(1)}px`);
+                fallingPetal.style.setProperty('--rot-mid', `${(angle + 32).toFixed(1)}deg`);
+                fallingPetal.style.setProperty('--tx-end', `${txEnd.toFixed(1)}px`);
+                fallingPetal.style.setProperty('--ty-end', `${tyEnd.toFixed(1)}px`);
+                fallingPetal.style.setProperty('--rot-end', `${(angle + 165 + Math.random() * 90).toFixed(1)}deg`);
+
+                fallingPetal.innerHTML = petalEl.innerHTML;
+                document.getElementById('flower-wrapper').appendChild(fallingPetal);
+
+                petalEl.remove();
+                petalsRemaining = petalsRemaining.filter(p => p !== petalEl);
+
+                setTimeout(() => fallingPetal.remove(), 1150);
+
+                if (petalsRemaining.length === 0) {
+                    isGameOver = true;
+                    setTimeout(() => showResult(word, isPositive), 560);
+                } else {
+                    currentTurnIndex++;
+                }
+            }
+
+            function showResult(finalWord, isPositive) {
+                playFanfareSound(isPositive);
+                vibrateDevice([18, 40, 24]);
+
+                const resText = document.getElementById('result-text');
+                resText.innerText = finalWord;
+                resText.style.color = isPositive ? '#f4c430' : '#fb7185';
+                document.getElementById('result-desc').innerText = resultMessages[finalWord] || '';
+                document.getElementById('result-overlay').classList.add('active');
+            }
+
+            // Eventos dos 3 modos
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.dataset.mode;
+                    if (!mode) return;
+                    currentMode = mode;
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    initGame();
+                });
+            });
+
+            // Eventos dos botões de quantidade fixa (7, 9, 11)
+            document.querySelectorAll('.btn-count[data-count]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    isRandomMode = false;
+                    selectedCount = parseInt(btn.dataset.count, 10);
+                    document.querySelectorAll('.btn-count').forEach(b => {
+                        b.classList.remove('active', 'random-active');
+                    });
+                    btn.classList.add('active');
+                    initGame();
+                });
+            });
+
+            // Evento do modo aleatório
+            document.getElementById('btn-random').addEventListener('click', function () {
+                isRandomMode = true;
+                document.querySelectorAll('.btn-count').forEach(b => {
+                    b.classList.remove('active', 'random-active');
+                });
+                this.classList.add('random-active');
+                initGame();
+            });
+
+            // Botões Nova Flor e Jogar Novamente
+            document.getElementById('btn-new-flower').addEventListener('click', () => {
+                vibrateDevice(12);
+                initGame();
+            });
+
+            document.getElementById('btn-retry').addEventListener('click', () => {
+                vibrateDevice(12);
+                initGame();
+            });
+
+            // Animação contínua de pétalas vermelho-escuras caindo no fundo
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            const particles = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth || document.documentElement.clientWidth || 360;
+                canvas.height = window.innerHeight || document.documentElement.clientHeight || 640;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            class FallingAmbientPetal {
+                constructor() {
+                    this.reset(true);
+                }
+                reset(initial) {
+                    const width = canvas.width || window.innerWidth || 360;
+                    const height = canvas.height || window.innerHeight || 640;
+                    this.x = Math.random() * width;
+                    this.y = initial
+                        ? Math.random() * height
+                        : -(Math.random() * 15 + 10);
+                    this.size = Math.random() * 8 + 6;
+                    this.speedY = Math.random() * 0.75 + 0.35;
+                    this.speedX = Math.random() * 0.5 - 0.25;
+                    this.rot = Math.random() * Math.PI * 2;
+                    this.rotSpeed = Math.random() * 0.018 - 0.009;
+                    this.opacity = Math.random() * 0.28 + 0.14;
+                }
+                update() {
+                    const width = canvas.width || window.innerWidth || 360;
+                    const height = canvas.height || window.innerHeight || 640;
+                    this.y += this.speedY;
+                    this.x += this.speedX + Math.sin(this.y * 0.012) * 0.25;
+                    if (this.x < -20) this.x = width + 20;
+                    if (this.x > width + 20) this.x = -20;
+                    this.rot += this.rotSpeed;
+                    if (this.y > height + 24) this.reset(false);
+                }
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rot);
+                    ctx.fillStyle = `rgba(135, 16, 38, ${this.opacity})`;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, this.size, this.size * 0.58, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function spawnParticles() {
+                particles.length = 0;
+                for (let i = 0; i < 45; i++) {
+                    particles.push(new FallingAmbientPetal());
+                }
+            }
+
+            function animateBg() {
+                if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+                    resizeCanvas();
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                requestAnimationFrame(animateBg);
+            }
+
+            window.addEventListener('load', () => {
+                resizeCanvas();
+                spawnParticles();
+            });
+
+            spawnParticles();
+            animateBg();
+            initGame();
+        })();
+    </script>
+</body>
+</html>
