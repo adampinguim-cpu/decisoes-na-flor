@@ -1,8 +1,20 @@
 {
   "name": "Decisões na Flor",
   "short_name": "Flor",
-  "start_url": "./Decis%C3%B5es%20na%20Flor%20(1).html",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#1a0609",
-  "theme_color": "#1a0609"
+  "theme_color": "#1a0609",
+  "icons": [
+    {
+      "src": "./launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
